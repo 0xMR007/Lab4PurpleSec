@@ -1,0 +1,1 @@
+-a always,exit -F arch=b64 -S execve -F euid=33 -k lab_web_exec

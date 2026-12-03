@@ -51,6 +51,8 @@ The following table provides an overview of the documented cybersecurity scenari
 | Scenario 2 - Active Directory attacks on GOAD (Kerberoasting & AS-REP Roasting) | Documented | [Scenario 2](SCENARIOS/scenario-2-active-directory.md) |
 
 > See also [SCENARIOS/00-lab-overview.md](SCENARIOS/00-lab-overview.md) for the lab topology and the scenario index.
+>
+> Detection rules, telemetry and known limitations for these scenarios: [DETECTION/](DETECTION/README.md) (work in progress).
 
 ## TL;DR
 
@@ -183,6 +185,7 @@ Lab4PurpleSec/
 │   ├── scenario-1-web-exploitation.md  - Scenario 1: web exploitation (WAN → DMZ)
 │   ├── scenario-2-active-directory.md  - Scenario 2: Active Directory attacks on GOAD
 │   └── figures/                   - Screenshots and diagrams for the scenarios
+├── DETECTION/                     - Detection rules, telemetry and limitations per scenario
 ├── CONFIGS/
 │   ├── web-server/                - Web server configuration files (Nginx, Docker, etc.)
 │   └── pfsense/                   - pfSense configuration files (rules, XML exports)
@@ -292,7 +295,7 @@ You can:
 
 **Objective:** Exploit a web vulnerability (upload, RCE or LFI) on a DMZ service and establish limited persistence.
 
-**Skills / tools:** web app testing, BurpSuite, OWASP Top 10, webshell, command injection, file upload, HTTP.
+**Skills / tools:** web app testing, BurpSuite, OWASP Top 10, webshell, command injection, file upload, HTTP. Detection side (nginx, Suricata and auditd rules, with their limits): [DETECTION/scenario-1](DETECTION/scenario-1-web-exploitation.md).
 
 **Expected results:** web logs + IDS alerts + webshell capture.
 
@@ -300,7 +303,7 @@ You can:
 
 **Objective:** Recover Kerberos service tickets to attack service accounts.
 
-**Skills / tools:** AD enumeration, Kerberos tickets, hash cracking.
+**Skills / tools:** AD enumeration, Kerberos tickets, hash cracking. Detection side (Windows events 4769 / 4768, with their limits): [DETECTION/scenario-2](DETECTION/scenario-2-active-directory.md).
 
 **Expected results:** AD logs + IDS alerts + Wazuh logs showing abnormal activity, timeline.
 

@@ -1,0 +1,4 @@
+{"ts":"2026-11-28T19:08:07.013+0000","user":"bob@MINI.LAB","svc":"svc_web01","etype":"0x12","ip":"::ffff:192.168.10.109"}
+{"ts":"2026-11-28T19:08:07.028+0000","user":"bob@MINI.LAB","svc":"svc_backup01","etype":"0x12","ip":"::ffff:192.168.10.109"}
+{"ts":"2026-11-28T19:08:07.044+0000","user":"bob@MINI.LAB","svc":"legacy_sql_svc","etype":"0x12","ip":"::ffff:192.168.10.109"}
+{"ts":"2026-11-28T19:08:10.045+0000","user":"carol@MINI.LAB","svc":"WS$","etype":"0x12","ip":"::1"}

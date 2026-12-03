@@ -51,6 +51,8 @@ Le tableau suivant présente un aperçu des scénarios de cybersécurité docume
 | Scénario 2 - Attaques Active Directory sur GOAD (Kerberoasting & AS-REP Roasting) | Documenté | [Scénario 2](SCENARIOS/scenario-2-active-directory.md) |
 
 > Voir aussi [SCENARIOS/00-lab-overview.md](SCENARIOS/00-lab-overview.md) pour la topologie du lab et l'index des scénarios.
+>
+> Règles de détection, télémétrie et limites connues de ces scénarios : [DETECTION/](DETECTION/README.md) (en anglais, en cours de rédaction).
 
 ## TL;DR
 
@@ -183,6 +185,7 @@ Lab4PurpleSec/
 │   ├── scenario-1-web-exploitation.md  - Scénario 1 : exploitation web (WAN → DMZ)
 │   ├── scenario-2-active-directory.md  - Scénario 2 : attaques Active Directory sur GOAD
 │   └── figures/                   - Captures d'écran et diagrammes des scénarios
+├── DETECTION/                     - Règles de détection, télémétrie et limites par scénario
 ├── CONFIGS/
 │   ├── web-server/                - Fichiers de configuration du serveur web (Nginx, Docker, etc.)
 │   └── pfsense/                   - Fichiers de configuration pfSense (règles, exports XML)
@@ -292,7 +295,7 @@ Vous pouvez :
 
 **Objectif :** Exploiter une vulnérabilité web (upload, RCE ou LFI) sur un service DMZ et établir une persistance limitée.
 
-**Compétences / outils :** tests d'app web, BurpSuite, OWASP Top 10, webshell, injection de commandes, file upload, HTTP.
+**Compétences / outils :** tests d'app web, BurpSuite, OWASP Top 10, webshell, injection de commandes, file upload, HTTP. Côté détection (règles nginx, Suricata et auditd, avec leurs limites) : [DETECTION/scenario-1](DETECTION/scenario-1-web-exploitation.md).
 
 **Résultats attendus :** logs web + alertes IDS + capture du webshell.
 
@@ -300,7 +303,7 @@ Vous pouvez :
 
 **Objectif :** Récupérer des tickets de service Kerberos pour attaquer des comptes de service.
 
-**Compétences / outils :** énumération AD, tickets Kerberos, hash cracking.
+**Compétences / outils :** énumération AD, tickets Kerberos, hash cracking. Côté détection (événements Windows 4769 / 4768, avec leurs limites) : [DETECTION/scenario-2](DETECTION/scenario-2-active-directory.md).
 
 **Résultats attendus :** logs AD + alertes IDS + logs Wazuh montrant une activité anormale, timeline.
 

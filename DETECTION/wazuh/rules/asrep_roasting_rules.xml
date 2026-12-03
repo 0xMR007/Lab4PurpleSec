@@ -1,0 +1,22 @@
+<group name="windows,kerberos,attack,">
+
+  <!-- AS-REP Roasting detection (T1558.004) -->
+  <rule id="100102" level="12">
+    <if_sid>60103</if_sid>
+    <field name="win.system.eventID">^4768$</field>
+    <field name="win.eventdata.preAuthType">^0$</field>
+    <description>AS-REP Roasting suspected: TGT requested without Kerberos pre-authentication for $(win.eventdata.targetUserName)</description>
+    <mitre>
+      <id>T1558.004</id>
+    </mitre>
+  </rule>
+
+  <!-- Correlation: several no-preauth accounts queried by the same IP within the same window -->
+  <rule id="100103" level="12" frequency="3" timeframe="120">
+    <if_matched_sid>100102</if_matched_sid>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <description>AS-REP Roasting confirmed: multiple pre-auth-disabled accounts targeted from $(win.eventdata.ipAddress) in a short window</description>
+    <mitre><id>T1558.004</id></mitre>
+  </rule>
+
+</group>

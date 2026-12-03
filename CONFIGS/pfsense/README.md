@@ -40,7 +40,7 @@ This configuration includes:
 
 - **Suricata IDS/IPS:**
 
-  - Configured on all three interfaces (WAN, LAN, DMZ)
+  - Monitors the LAN and DMZ interfaces in the lab (the WAN is not monitored). Note: this `config.xml` export still contains an enabled Suricata instance on the WAN interface; disable it after import to match the lab setup
   - Rule categories enabled
   - Alert logging configured
 

@@ -6,7 +6,7 @@
 
 # Overview
 
-This document describes the installation and configuration steps for **Wazuh**, an open-source intrusion detection and log management solution (SIEM). This guide covers Wazuh server installation, first connection to the dashboard, adding an agent on a target machine for local monitoring, as well as adding a Wazuh agent on pfSense for network monitoring of the 3 interfaces.
+This document describes the installation and configuration steps for **Wazuh**, an open-source intrusion detection and log management solution (SIEM). This guide covers Wazuh server installation, first connection to the dashboard, adding an agent on a target machine for local monitoring, as well as adding a Wazuh agent on pfSense for network monitoring of the interfaces watched by Suricata (LAN and DMZ).
 
 Example of Wazuh dashboard (Threat Hunting):
 
@@ -255,7 +255,7 @@ A new agent under the pfSense machine name should appear as below:
 
 ### 4. Suricata Integration
 
-**Objective**: Configure the Wazuh agent to monitor Suricata logs from the 3 interfaces (WAN, LAN, DMZ).
+**Objective**: Configure the Wazuh agent to monitor Suricata logs from the monitored interfaces (LAN, DMZ; the WAN is not monitored).
 
 Steps:
 
@@ -275,7 +275,7 @@ nano /var/ossec/etc/ossec.conf
 </localfile>
 ```
 
-This allows the Wazuh agent to read and forward Suricata logs from the 3 interfaces.
+This allows the Wazuh agent to read and forward Suricata logs from every monitored interface (the wildcard matches one directory per Suricata interface).
 
 3. Restart the agent:
 
@@ -307,6 +307,8 @@ You can also add pfSense logs (system and firewall):
 **Objective**: Configure the Wazuh agent to monitor logs of Docker containers hosted on DMZ-WEB01-LIN (Juice Shop, WebGoat, NodeGoat, etc.).
 
 > **Note**: Enabling Docker containers monitoring can generate a lot of noise. You can use custom rules to filter out the noise.
+
+> **Limitation**: the Docker `json-file` driver wraps each line written to stdout in its own JSON object (`{"log":"…","stream":"stdout",…}`). The Wazuh JSON decoder does not decode the nested content, so application fields (for example nginx `host`, `uri`, request body) are not usable by rules. For the nginx reverse proxy, the lab writes a dedicated JSON access log to a bind-mounted file instead. See [DETECTION/configs/](../../DETECTION/configs/README.md).
 
 Steps:
 

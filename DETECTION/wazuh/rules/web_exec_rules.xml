@@ -1,0 +1,13 @@
+<group name="web_exec,">
+
+  <rule id="100300" level="12">
+    <if_sid>80700</if_sid>
+    <field name="audit.key">lab_web_exec</field>
+    <description>LAB4PS WEB: Code execution detected under www-data context (possible RCE/web shell)</description>
+    <mitre>
+      <id>T1059.004</id>
+    </mitre>
+    <group>audit,web_exploitation,attack,lab_www_exec</group>
+  </rule>
+
+</group>

@@ -1,0 +1,35 @@
+<group name="windows,kerberos,attack,">
+
+  <!-- Kerberoasting detection (T1558.003) -->
+  <!-- Previous version based on ticketEncryptionType==0x17 (RC4): stopped matching, attributed to the
+       Windows Update RC4 hardening (KB5126651/KB5126650/KB5127666, 2026-11-02; cause not confirmed,
+       see scenario-2-active-directory.md, "The abandoned RC4 criterion").
+       Kept as a comment for the scenario report.
+  <rule id="100100" level="5">
+    <if_sid>60106</if_sid>
+    <field name="win.eventdata.ticketEncryptionType">^0x17$</field>
+    <description>Kerberoasting (RC4) detected: $(win.eventdata.targetUserName) requested a weak-encryption service ticket for $(win.eventdata.serviceName)</description>
+    <mitre>
+      <id>T1558.003</id>
+    </mitre>
+  </rule>
+  -->
+
+  <rule id="100100" level="5">
+    <if_sid>92651</if_sid>
+    <field name="win.system.eventID">^4769$</field>
+    <field name="win.eventdata.serviceName" negate="yes" type="pcre2">\$$|^krbtgt$</field>
+    <description>Kerberos TGS requested for service account $(win.eventdata.serviceName) by $(win.eventdata.targetUserName)</description>
+    <mitre>
+      <id>T1558.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="100101" level="12" frequency="3" timeframe="120">
+    <if_matched_sid>100100</if_matched_sid>
+    <same_field>win.eventdata.targetUserName</same_field>
+    <description>Kerberoasting suspected: $(win.eventdata.targetUserName) requested multiple service tickets in a short window</description>
+    <mitre><id>T1558.003</id></mitre>
+  </rule>
+
+</group>
