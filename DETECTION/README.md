@@ -4,6 +4,14 @@
 
 This directory documents the detection layer I built for two Lab4PurpleSec scenarios. The offensive side of each scenario is described in [SCENARIOS/](../SCENARIOS/README.md). This page and the ones below cover the defensive side: which telemetry is collected, which rules were written, how they were validated, and what they do not detect.
 
+## Key results
+
+- **Coverage.** With the default rules, the bWAPP injection and the code execution in the container were not detected, and the Kerberos attacks raised few or no alerts. Each of these steps now raises a dedicated alert: from three independent sources in Scenario 1 (nginx, Suricata, auditd), and from DC events 4769 / 4768 in Scenario 2.
+- **Speed (measured on 2026-11-28).** The host alert (100300) reached the manager 0.04 to 0.8 s after the first injected command, and the reverse shell alert (100311) 0.9 to 1.3 s after it. The Kerberoasting and AS-REP Roasting correlations fired on the third request, about 2.2 s and 70 ms after the DC logged it. These are orders of magnitude from three runs of Scenario 1 and one run of each Scenario 2 attack.
+- **Validation found a bug in my own rule.** The first version of the web + host correlation (100301) passed the attack replays, but a negative control showed that it fired with no web request at all ([methodology](methodology.md#213-a-positive-replay-is-not-enough-run-a-negative-control)). After the fix, another control showed that the rule still links events by time only: an administrator command followed by a harmless request produced a level-13 alert ([screenshot](scenario-1-web-exploitation.md#screenshots-wazuh-dashboard-2026-12-03)).
+- **Main limits.** Wazuh does not correlate events from different agents, so in Scenario 1 the network alerts and the host alerts must be linked by hand. LDAP enumeration and offline cracking leave no trace in the lab. For several days, the alerts of one Suricata signature did not reach Wazuh, for a reason I have not found.
+- **Not measured yet.** False positive volume over a period without attack, behaviour against bypass variants, and repeatability (see [Open items](#open-items)).
+
 | Page | Content |
 |---|---|
 | [scenario-1-web-exploitation.md](scenario-1-web-exploitation.md) | bWAPP command injection → reverse shell: nginx, Suricata and auditd telemetry, Wazuh correlation |
