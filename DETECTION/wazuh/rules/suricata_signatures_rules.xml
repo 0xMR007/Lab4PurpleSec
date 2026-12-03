@@ -1,0 +1,22 @@
+<group name="network_rce,attack,">
+
+  <rule id="100310" level="10">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id">9100001</field>
+    <description>LAB4PS: Suricata detected base64-piped-to-shell pattern (T1190/T1059.004) from $(src_ip)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059.004</id>
+    </mitre>
+  </rule>
+
+  <rule id="100311" level="10">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id">9100002</field>
+    <description>LAB4PS: Suricata detected reverse shell on non-standard port (T1571) from $(src_ip)</description>
+    <mitre>
+      <id>T1571</id>
+    </mitre>
+  </rule>
+
+</group>
