@@ -29,7 +29,7 @@ sudo auditctl -l
 
 ## `auditd.conf` settings
 
-Exported from `/etc/audit/auditd.conf` (only these keys were exported):
+Exported from `/etc/audit/auditd.conf` (I exported only these keys):
 
 ```
 log_file = /var/log/audit/audit.log

@@ -40,7 +40,7 @@ drw-rw---- 2 webadmin webadmin 4096 Nov  6 12:14 logs      (ls -la /opt/webapps/
 -rw-r--r-- 1 root     root     ...                error.log     (earlier observation)
 ```
 
-The directory has no execute bit. `webadmin` cannot list it without `sudo`, while root processes (including the Wazuh agent's log collector) can still read the files. The exact fix that was applied is `[TO CONFIRM]`.
+The directory has no execute bit. `webadmin` cannot list it without `sudo`, while root processes (including the Wazuh agent's log collector) can still read the files. The exact fix I applied is not documented yet `[TO CONFIRM]`.
 
 Example line, as it appears in `access.json` (attacker address replaced by a placeholder):
 
@@ -106,4 +106,4 @@ Without these two subcategories set to `Success`, Windows does not generate 4768
 
 ## Wazuh manager
 
-Full archiving (`<logall>` / `<logall_json>`) was turned on for the Scenario 2 investigation and the 2026-11-28 replays, then disabled at the end of that session (see [methodology](../methodology.md#15-temporary-full-archiving-logall_json)).
+I turned on full archiving (`<logall>` / `<logall_json>`) for the Scenario 2 investigation and the 2026-11-28 replays. I disabled it at the end of that session (see [methodology](../methodology.md#15-temporary-full-archiving-logall_json)).

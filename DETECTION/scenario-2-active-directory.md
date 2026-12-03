@@ -22,13 +22,22 @@ State exported from the DC:
 | Item | Value |
 |---|---|
 | Accounts with an SPN (`Get-ADUser -Filter {ServicePrincipalName -like "*"}`) | `svc_web01` (`HTTP/web01.mini.lab`), `svc_backup01` (`MSSQLSvc/backup01.mini.lab:1433`), `legacy_sql_svc` (`MSSQLSvc/legacy-db.mini.lab`). All three have `msDS-SupportedEncryptionTypes` = 31. `krbtgt` also appears (`kadmin/changepw`). |
-| Accounts with "Do not require Kerberos preauthentication" | `shelly.maddy`, `rozamond.rhea`, `celka.ardelle` |
+| Accounts with "Do not require Kerberos preauthentication" | `shelly.maddy`, `rozamond.rhea`, `celka.ardelle`. All three have `msDS-SupportedEncryptionTypes` = 31. |
 | Audit policy | `Kerberos Authentication Service`: Success. `Kerberos Service Ticket Operations`: Success |
 | Wazuh agent, `Security` channel | Agent `010`. Exclusion query that does not exclude 4768 / 4769 (see [configs/](configs/README.md#wazuh-agent-on-lan-dc01-win)) |
 
+Changes I made to the domain for the detection work, on top of the offensive walkthrough:
+
+- **Two SPN accounts added.** The offensive walkthrough only creates `legacy_sql_svc`. I added `svc_web01` and `svc_backup01` with `New-ADUser` and registered their SPNs with `setspn -A` (figure below). The lab therefore has three Kerberoastable service accounts.
+- **`msDS-SupportedEncryptionTypes` set to 31** (DES, RC4, AES128, AES256) on the two new SPN accounts and on the three accounts without pre-authentication. This is a lab setting, not a recommendation: it keeps RC4 allowed on accounts that an attacker targets. For the two SPN accounts, it also fixed a `KDC_ERR_ETYPE_NOSUPP` error (see [Reproduce](#5-check)).
+
+![Creation of the two additional SPN accounts on LAN-DC01-WIN](../SCENARIOS/figures/s2-49.png)
+
+*`New-ADUser` for `svc_web01` and `svc_backup01`, then `setspn -A HTTP/web01.mini.lab` and `setspn -A MSSQLSvc/backup01.mini.lab:1433` ("Updated object"). The passwords visible in the figure are intentionally weak lab passwords.*
+
 These accounts have deliberately weak passwords. The attacker's starting credentials (`bob`) come from a user description field, as shown in the offensive walkthrough. All of these are lab-only, intentionally vulnerable settings.
 
-How pre-authentication was disabled on the three accounts is `[TO CONFIRM]`. The offensive walkthrough attributes `rozamond.rhea` to the vulnAD script, while the author's setup notes mention the AD Users and Computers GUI.
+How pre-authentication was disabled on `shelly.maddy` and `celka.ardelle` is not documented yet `[TO CONFIRM]`. The offensive walkthrough attributes `rozamond.rhea` to the vulnAD script, while my setup notes mention the AD Users and Computers GUI.
 
 ## Attack chain
 
@@ -60,7 +69,7 @@ Both event types are forwarded by the same DC agent, yet the 4769 alerts arrived
 | Unrelated 4769 in the same period | 19:08:10 | `::1` | 4769 by `carol@MINI.LAB` for `WS$` | None (machine account excluded) |
 | AS-REP Roasting, `impacket-GetNPUsers -request` | 17:06:37 | `::ffff:192.168.10.109` | 3 × 4768 with `preAuthType` 0: `shelly.maddy`, `rozamond.rhea`, `celka.ardelle` | 100102, 100102, then 100103 on the 3rd event |
 
-Source: alert and event extracts in [evidence/scenario-2/](evidence/README.md). In both bursts, the third event is reported by the correlation rule instead of 100100 / 100102 (see [methodology](methodology.md#210-a-frequency-rule-absorbs-the-event-that-crosses-the-threshold)). With `frequency="3"`, the correlation fired on the third matching event.
+Source: alert and event extracts in [evidence/scenario-2/](evidence/README.md). In both bursts, the third event is reported by the correlation rule instead of 100100 / 100102 (see [methodology](methodology.md#29-a-frequency-rule-absorbs-the-event-that-crosses-the-threshold)). With `frequency="3"`, the correlation fired on the third matching event.
 
 ## Rule details
 
@@ -95,7 +104,7 @@ In the "False positives" and "Known bypasses" sections, entries come from readin
   - In a 4769 event, `targetUserName` is the **authenticated requester**. It stays the same across all the requests of one attacker, so it is the right field to group on. In the lab events it is in UPN form (`bob@MINI.LAB`).
   - Without `same_field`, requests from different legitimate users would add up to the threshold. An earlier version had removed `same_field` for simplicity.
   - The lab has three user-based SPN accounts, so a single `GetUserSPNs -request` run produces three 4769 events.
-- **Validation (2026-11-28)**: 100101 fired on the third 4769 of the run (`legacy_sql_svc`), 31 ms after the first one. That event appeared inside the 100101 alert and did not also produce its own 100100 alert (see [methodology](methodology.md#210-a-frequency-rule-absorbs-the-event-that-crosses-the-threshold)).
+- **Validation (2026-11-28)**: 100101 fired on the third 4769 of the run (`legacy_sql_svc`), 31 ms after the first one. That event appeared inside the 100101 alert and did not also produce its own 100100 alert (see [methodology](methodology.md#29-a-frequency-rule-absorbs-the-event-that-crosses-the-threshold)).
 - **Expected false positives (untested)**: no `different_field` on `serviceName`, so a user who requests the **same** service three times in 120 s also matches. `<different_field>win.eventdata.serviceName</different_field>` would be a candidate improvement. Volume not measured (see [Open items](#open-items)).
 - **Known bypasses (untested)**:
   - Requesting a single ticket (`GetUserSPNs -request-user <account>`), which only produces 100100 at level 5.
@@ -112,7 +121,7 @@ In the "False positives" and "Known bypasses" sections, entries come from readin
   - `preAuthType` 0 only happens for accounts with pre-authentication disabled, which is the weakness being abused. A normal domain has few or no such accounts, so the level is high from the first event.
 - **Expected false positives**: legitimate logons of the three accounts without pre-authentication also produce 4768 with `preAuthType` 0, and each one raises a level-12 alert. Volume not measured (see [Open items](#open-items)).
 - **Known bypasses**: the enumeration step (`GetNPUsers` without `-request`) produces no 4768 and is not seen.
-- **Validation (2026-11-28)**: the `GetNPUsers -request` run over the three accounts produced 100102 for `shelly.maddy` and `rozamond.rhea`. The third event (`celka.ardelle`) was reported as 100103. According to the author's test notes, in these events the TGT encryption type is `0x12` (AES256), the session key type `0x17` (RC4), and the client advertised RC4-HMAC only (raw 4768 excerpt not published yet (see [Open items](#open-items))).
+- **Validation (2026-11-28)**: the `GetNPUsers -request` run over the three accounts produced 100102 for `shelly.maddy` and `rozamond.rhea`. The third event (`celka.ardelle`) was reported as 100103. In my test notes, in these events the TGT encryption type is `0x12` (AES256), the session key type `0x17` (RC4), and the client advertised RC4-HMAC only (raw 4768 excerpt not published yet (see [Open items](#open-items))).
 
 ### Rule 100103: several no-preauth AS-REQ from one source
 
@@ -143,22 +152,22 @@ The first Kerberoasting rule matched on the ticket encryption type. It is kept c
 </rule>
 ```
 
-`0x17` is RC4-HMAC, the encryption type that Kerberoasting tools usually request because it is the fastest to crack. The rule stopped firing. The author's notes attribute this to Windows updates installed on the DC around 2026-11-02 (KB5126651, KB5126650, KB5127666) that would have hardened RC4 support.
+`0x17` is RC4-HMAC, the encryption type that Kerberoasting tools usually request because it is the fastest to crack. The rule stopped firing. My notes attribute this to Windows updates installed on the DC around 2026-11-02 (KB5126651, KB5126650, KB5127666) that would have hardened RC4 support.
 
 **What the 2026-11-28 replay establishes:**
 
 - The three 4769 events of the Kerberoasting run all have `ticketEncryptionType` = `0x12` (AES256-CTS-HMAC-SHA1-96), see [evidence/scenario-2/4769-archives-2026-11-28.jsonl](evidence/scenario-2/4769-archives-2026-11-28.jsonl). A rule on `0x17` can no longer match in this lab.
 - In the full event for `svc_web01`, the client advertised RC4-HMAC, DES3 (16) and DES-CBC-MD5, **without any AES type**. The service account and the DC both show `msDS-SupportedEncryptionTypes` `0x1F` (DES, RC4, AES128, AES256) and AES and RC4 keys. The ticket was still issued in AES256, and the session key in RC4 (`0x17`). The ticket encryption type was therefore not taken from the client's list.
-- According to the author's check of the native ruleset, parent rule 60106 does include event 4769. The parent change (60106 → 92651) is not what silenced the old rule `[TO CONFIRM]`. The rule XML excerpt is not published yet (see [Open items](#open-items)).
+- When I read the native ruleset, parent rule 60106 did include event 4769. The parent change (60106 → 92651) is not what silenced the old rule `[TO CONFIRM]`. The rule XML excerpt is not published yet (see [Open items](#open-items)).
 
 **What it does not establish:**
 
 - **Why** the KDC issues AES tickets. Two explanations fit the observation and were not separated:
-  - the 2026 RC4 hardening, as in the author's notes;
+  - the 2026 RC4 hardening, as in my notes;
   - a KDC that selects the ticket encryption type from the service account's supported types rather than from the client's request, which would give AES for an account at `0x1F` with or without the 2026 updates `[TO CONFIRM: source]`.
   
   Telling them apart requires knowing when the old rule last fired and with which `msDS-SupportedEncryptionTypes` values `[TO CONFIRM]`.
-- **A source for the KB numbers.** No official Microsoft source tying these KB numbers to an RC4 change was found `[TO CONFIRM: source]`. Microsoft does document a gradual removal of RC4 from the encryption types the KDC *assumes* for accounts that have no explicit setting ([AskDS: "What is going on with RC4 in Kerberos?"](https://techcommunity.microsoft.com/blog/askds/what-is-going-on-with-rc4-in-kerberos/4489365), January 2026, audit then enforcement phases in 2026). The same post states that accounts whose `msDS-SupportedEncryptionTypes` explicitly includes RC4 need no change, which is the case of the three lab accounts (31).
+- **A source for the KB numbers.** No official Microsoft source tying these KB numbers to an RC4 change was found `[TO CONFIRM: source]`. Microsoft does document a gradual removal of RC4 from the encryption types the KDC *assumes* for accounts that have no explicit setting ([AskDS: "What is going on with RC4 in Kerberos?"](https://techcommunity.microsoft.com/blog/askds/what-is-going-on-with-rc4-in-kerberos/4489365), January 2026, audit then enforcement phases in 2026). The same post states that accounts whose `msDS-SupportedEncryptionTypes` explicitly includes RC4 need no change, which is the case of the three SPN accounts of the lab (31).
 
 Lesson kept from this episode: a rule tied to a specific technical artefact can stop working after a platform change, so the main rule relies on behaviour (who requests which tickets, how often).
 
@@ -180,13 +189,46 @@ Lesson kept from this episode: a rule tied to a specific technical artefact can 
 - **The RC4 criterion was abandoned.** The lab now issues AES tickets, so it cannot match. Why the KDC does so is not established (see [above](#the-abandoned-rc4-criterion)).
 - **No correlation with the workstation.** Linking a Kerberoasting alert on the DC with the later `psexec` alerts on `LAN-WS01-WIN` would involve two different agents. That runs into the same Wazuh limitation as Scenario 1 ([wazuh/wazuh#3865](https://github.com/wazuh/wazuh/issues/3865)).
 - **Small lab, untuned thresholds.** `frequency="3"` / `timeframe="120"` fit a lab with three SPN accounts and three accounts without pre-authentication. An attacker who targets only one or two accounts stays below the threshold. They have not been tested against legitimate Kerberos traffic.
-- **One run per attack.** Each rule was validated on a single replay. Variants (single account, slow requests, unauthenticated `GetNPUsers`) were not replayed.
+- **One run per attack.** I validated each rule on a single replay (2026-11-28), then saw the same pattern in the screenshots of 2026-12-03. Variants (single account, slow requests, unauthenticated `GetNPUsers`) were not replayed.
 
 ## Reproduce
 
 Requirements: the AD preparation from [SCENARIOS/scenario-2-active-directory.md](../SCENARIOS/scenario-2-active-directory.md#i-environment-preparation). Take a snapshot of `LAN-DC01-WIN` before changing AD attributes.
 
-### 1. Telemetry (DC)
+### 1. Lab accounts (DC)
+
+The offensive walkthrough creates `legacy_sql_svc` and `rozamond.rhea`. To get the state described in [Lab prerequisites](#lab-prerequisites-intentional-weaknesses), add the two SPN accounts and set the encryption types (PowerShell, as a domain administrator):
+
+```powershell
+# Two additional SPN accounts (intentionally weak lab passwords)
+New-ADUser -Name "svc_web01" -SamAccountName "svc_web01" -UserPrincipalName "svc_web01@mini.lab" `
+    -AccountPassword (ConvertTo-SecureString "<weak password>" -AsPlainText -Force) `
+    -Enabled $true -PasswordNeverExpires $true -CannotChangePassword $true
+setspn -A HTTP/web01.mini.lab svc_web01
+
+New-ADUser -Name "svc_backup01" -SamAccountName "svc_backup01" -UserPrincipalName "svc_backup01@mini.lab" `
+    -AccountPassword (ConvertTo-SecureString "<weak password>" -AsPlainText -Force) `
+    -Enabled $true -PasswordNeverExpires $true -CannotChangePassword $true
+setspn -A MSSQLSvc/backup01.mini.lab:1433 svc_backup01
+
+# Accounts without Kerberos pre-authentication (skip those that already have it)
+'shelly.maddy','rozamond.rhea','celka.ardelle' | ForEach-Object {
+    Set-ADAccountControl -Identity $_ -DoesNotRequirePreAuth $true
+}
+
+# msDS-SupportedEncryptionTypes = 31 (lab setting)
+'svc_web01','svc_backup01','shelly.maddy','rozamond.rhea','celka.ardelle' | ForEach-Object {
+    Set-ADUser -Identity $_ -Replace @{"msDS-SupportedEncryptionTypes"=31}
+}
+
+# Check
+Get-ADUser -Filter {ServicePrincipalName -like "*"} -Properties ServicePrincipalName,msDS-SupportedEncryptionTypes
+Get-ADUser -Filter {DoesNotRequirePreAuth -eq $true} -Properties msDS-SupportedEncryptionTypes
+```
+
+`Set-ADAccountControl -DoesNotRequirePreAuth` is equivalent to ticking "Do not require Kerberos preauthentication" in AD Users and Computers. The check commands should list the accounts and values of the [Lab prerequisites](#lab-prerequisites-intentional-weaknesses) table.
+
+### 2. Telemetry (DC)
 
 ```cmd
 auditpol /get /subcategory:"Kerberos Authentication Service"
@@ -200,7 +242,7 @@ Check that the agent's `Security` query does not exclude 4768 / 4769 (see [confi
 
 Optional: enable `logall_json` on the manager to confirm that the events arrive, then disable it (see [methodology](methodology.md#15-temporary-full-archiving-logall_json)).
 
-### 2. Rules on the manager
+### 3. Rules on the manager
 
 ```bash
 sudo cp kerberoasting_rules.xml asrep_roasting_rules.xml /var/ossec/etc/rules/
@@ -208,7 +250,7 @@ sudo /var/ossec/bin/wazuh-analysisd -t
 sudo systemctl restart wazuh-manager
 ```
 
-### 3. Attack (LAN-ATTACK-LIN)
+### 4. Attack (LAN-ATTACK-LIN)
 
 ```bash
 sudo ntpdate minilab.dc     # Kerberos fails if the clock is skewed
@@ -226,7 +268,7 @@ impacket-GetNPUsers mini.lab/ -usersfile users.txt -dc-ip 192.168.10.30 -request
 
 `bob:superman` is the intentionally weak lab credential found during the offensive walkthrough.
 
-### 4. Check
+### 5. Check
 
 ```bash
 sudo jq -c 'select(.rule.id=="100100" or .rule.id=="100101" or .rule.id=="100102" or .rule.id=="100103") | {ts:.timestamp, id:.rule.id, agent:.agent.id, desc:.rule.description}' \
@@ -235,7 +277,7 @@ sudo jq -c 'select(.rule.id=="100100" or .rule.id=="100101" or .rule.id=="100102
 
 Pitfalls met during reproduction:
 
-- `KDC_ERR_ETYPE_NOSUPP` when requesting tickets for `svc_web01` / `svc_backup01`, which were first created with `msDS-SupportedEncryptionTypes` = 24 (AES only). Setting the value to 31 fixed it, as shown below. The exact cause was not established. A possible explanation is that Impacket requests an RC4 ticket by default `[TO CONFIRM]`.
+- `KDC_ERR_ETYPE_NOSUPP` when requesting tickets for `svc_web01` / `svc_backup01`, which I first created with `msDS-SupportedEncryptionTypes` = 24 (AES only). Setting the value to 31 fixed it, as shown below (already included in [step 1](#1-lab-accounts-dc)). The exact cause was not established. A possible explanation is that Impacket requests an RC4 ticket by default `[TO CONFIRM]`.
   ```powershell
   Set-ADUser -Identity svc_web01 -Replace @{"msDS-SupportedEncryptionTypes"=31}
   Set-ADUser -Identity svc_backup01 -Replace @{"msDS-SupportedEncryptionTypes"=31}
