@@ -184,7 +184,7 @@ The fix:
 </rule>
 ```
 
-The rule is now triggered by the nginx event and looks back for the execution, under a group name that no other group contains. I then checked it with a positive run, two negative controls (execution alone, request alone) and a third control on 2026-12-03 (an unrelated execution, then an injection request within the window). The third control fired as expected for a temporal-only correlation: 100301 used the unrelated execution as its evidence. See [Scenario 1](scenario-1-web-exploitation.md#rule-100301-injection-request-preceded-by-execution-same-agent).
+The rule is now triggered by the nginx event and looks back for the execution, under a group name that no other group contains. I then checked it with a positive run, two negative controls (execution alone, request alone) and a third control on 2026-12-03 (an unrelated execution, then within the window a request that executes nothing). The third control produced a false positive, as expected from a temporal-only correlation: 100301 linked the request to an unrelated administrator command. See [Scenario 1](scenario-1-web-exploitation.md#rule-100301-injection-request-preceded-by-execution-same-agent).
 
 Lessons:
 
