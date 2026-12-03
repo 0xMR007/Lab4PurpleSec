@@ -1,134 +1,134 @@
-# Scripts d'automatisation - Lab4PurpleSec
+# Automation scripts - Lab4PurpleSec
 
-Ce répertoire contient les scripts utilisés pour l'automatisation et le provisionnement du lab.
+This directory contains the scripts used to automate and provision the lab.
 
 ## 📁 Structure
 
 ```
 scripts/
-├── bootstrap-ansible.sh          # Installation d'Ansible via apt
-├── bootstrap-external.sh         # Configuration des dépôts externes
-├── verify-provisioning.sh        # Vérification du provisionnement
-├── check-wsl.ps1                # Vérification WSL (Windows)
-├── check-wsl.sh                 # Vérification WSL (Bash)
-├── fix-guest-additions.ps1      # Correction Guest Additions
-├── fix-guest-additions.sh       # Correction Guest Additions
-├── get-vagrant-ports.sh         # Affichage des ports Vagrant
+├── bootstrap-ansible.sh          # Ansible installation via apt
+├── bootstrap-external.sh         # External repository setup
+├── verify-provisioning.sh        # Provisioning check
+├── check-wsl.ps1                # WSL check (Windows)
+├── check-wsl.sh                 # WSL check (Bash)
+├── fix-guest-additions.ps1      # Guest Additions fix
+├── fix-guest-additions.sh       # Guest Additions fix
+├── get-vagrant-ports.sh         # Display Vagrant ports
 ├── init.ps1                     # Initialisation (PowerShell)
 ├── init.sh                      # Initialisation (Bash)
-├── setup-ansible-windows.ps1    # Configuration Ansible sur Windows
-├── vagrant-helpers.ps1          # Fonctions helper Vagrant (PowerShell)
-└── vagrant-helpers.sh           # Fonctions helper Vagrant (Bash)
+├── setup-ansible-windows.ps1    # Ansible setup on Windows
+├── vagrant-helpers.ps1          # Vagrant helper functions (PowerShell)
+└── vagrant-helpers.sh           # Vagrant helper functions (Bash)
 ```
 
 ---
 
-## 🔧 Scripts principaux
+## 🔧 Main scripts
 
 ### bootstrap-ansible.sh
 
-**Fonction :** Installe Ansible et ses dépendances via `apt` (pas `pip`) pour éviter les conflits PEP 668.
+**Purpose:** Installs Ansible and its dependencies with `apt` (not `pip`) to avoid PEP 668 conflicts.
 
-**Usage :**
+**Usage:**
 
 ```bash
-# Automatiquement appelé par Vagrant
+# Called automatically by Vagrant
 vagrant provision dmz-web01-lin --provision-with bootstrap-ansible
 
-# Manuellement depuis la VM
+# Manually from the VM
 sudo /vagrant/scripts/bootstrap-ansible.sh
 ```
 
-**Compatible avec :**
+**Compatible with:**
 
 - Debian 12 (Bookworm)
 - Ubuntu 22.04+ (Jammy)
 - Kali Linux 2024.x
 
-**Fonctionnalités :**
+**Features:**
 
-- ✅ Installation idempotente (peut être relancé sans problème)
-- ✅ Gestion automatique des dépôts Ansible
-- ✅ Détection automatique de la distribution
-- ✅ Gestion des erreurs robuste
-- ✅ Logs colorés et informatifs
+- ✅ Idempotent installation (can be run again safely)
+- ✅ Automatic management of the Ansible repositories
+- ✅ Automatic distribution detection
+- ✅ Robust error handling
+- ✅ Coloured, informative logs
 
-**Codes de sortie :**
+**Exit codes:**
 
-- `0` : Succès
-- `1` : Erreur de détection de distribution
-- `2` : Erreur de privilèges (root requis)
-- `3` : Erreur d'installation d'Ansible
+- `0`: Success
+- `1`: Distribution detection error
+- `2`: Privilege error (root required)
+- `3`: Ansible installation error
 
 ---
 
 ### verify-provisioning.sh
 
-**Fonction :** Vérifie que le provisionnement Ansible a réussi en testant les configurations, services et packages.
+**Purpose:** Checks that Ansible provisioning succeeded by testing configurations, services and packages.
 
-**Usage :**
+**Usage:**
 
 ```bash
-# Depuis l'hôte Windows
+# From the Windows host
 vagrant ssh dmz-web01-lin -c "sudo /vagrant/scripts/verify-provisioning.sh"
 
-# Depuis la VM
+# From the VM
 sudo /vagrant/scripts/verify-provisioning.sh
 ```
 
-**Tests effectués :**
+**Tests performed:**
 
-- ✅ Packages système (Python, Git, cURL, Wget)
-- ✅ Services actifs (SSH, Docker, Wazuh)
-- ✅ Ports en écoute (22, 443, 1514, 1515, 55000)
-- ✅ Fichiers et répertoires (`/opt/webapps`, `/etc/hosts`)
-- ✅ Configuration réseau
+- ✅ System packages (Python, Git, cURL, Wget)
+- ✅ Running services (SSH, Docker, Wazuh)
+- ✅ Listening ports (22, 443, 1514, 1515, 55000)
+- ✅ Files and directories (`/opt/webapps`, `/etc/hosts`)
+- ✅ Network configuration
 
-**Tests par VM :**
+**Tests per VM:**
 
-| VM               | Tests spécifiques                       |
-| ---------------- | --------------------------------------- |
-| `dmz-web01-lin`  | Docker, Docker Compose, répertoires web |
-| `lan-siem-lin`   | Wazuh Manager, Indexer, Dashboard       |
-| `lan-attack-lin` | Outils Kali (Nmap, Metasploit, SQLMap)  |
-| `wan-attack-lin` | Outils Kali (Nmap, Metasploit, SQLMap)  |
-| `lan-test-lin`   | Tests communs uniquement                |
+| VM               | Specific tests                            |
+| ---------------- | ----------------------------------------- |
+| `dmz-web01-lin`  | Docker, Docker Compose, web directories   |
+| `lan-siem-lin`   | Wazuh Manager, Indexer, Dashboard         |
+| `lan-attack-lin` | Kali tools (Nmap, Metasploit, SQLMap)     |
+| `wan-attack-lin` | Kali tools (Nmap, Metasploit, SQLMap)     |
+| `lan-test-lin`   | Common tests only                         |
 
-**Codes de sortie :**
+**Exit codes:**
 
-- `0` : Tous les tests ont réussi
-- `1` : Au moins un test a échoué
+- `0`: All tests passed
+- `1`: At least one test failed
 
 ---
 
 ### bootstrap-external.sh
 
-**Fonction :** Fournit des instructions et clone optionnellement les dépôts externes (GOAD, Metasploitable3).
+**Purpose:** Gives instructions and optionally clones the external repositories (GOAD, Metasploitable3).
 
-**Usage :**
+**Usage:**
 
 ```bash
-# Mode interactif
+# Interactive mode
 ./scripts/bootstrap-external.sh
 
-# Mode automatique (pas de clonage)
+# Automatic mode (no cloning)
 ./scripts/bootstrap-external.sh --auto
 ```
 
-**Dépôts gérés :**
+**Managed repositories:**
 
 - GOAD (Game Of Active Directory)
 - Metasploitable3
 
 ---
 
-## 🛠️ Scripts utilitaires
+## 🛠️ Utility scripts
 
 ### check-wsl.ps1 / check-wsl.sh
 
-**Fonction :** Vérifie que WSL est installé et configuré correctement sur Windows.
+**Purpose:** Checks that WSL is installed and correctly configured on Windows.
 
-**Usage :**
+**Usage:**
 
 ```powershell
 # PowerShell
@@ -136,7 +136,7 @@ sudo /vagrant/scripts/verify-provisioning.sh
 ```
 
 ```bash
-# Bash (WSL ou Linux)
+# Bash (WSL or Linux)
 ./scripts/check-wsl.sh
 ```
 
@@ -144,17 +144,17 @@ sudo /vagrant/scripts/verify-provisioning.sh
 
 ### fix-guest-additions.ps1 / fix-guest-additions.sh
 
-**Fonction :** Corrige les problèmes de VirtualBox Guest Additions.
+**Purpose:** Fixes VirtualBox Guest Additions issues.
 
-**Usage :**
+**Usage:**
 
 ```powershell
-# PowerShell (depuis l'hôte)
+# PowerShell (from the host)
 .\scripts\fix-guest-additions.ps1 dmz-web01-lin
 ```
 
 ```bash
-# Bash (depuis la VM)
+# Bash (from the VM)
 sudo /vagrant/scripts/fix-guest-additions.sh
 ```
 
@@ -162,9 +162,9 @@ sudo /vagrant/scripts/fix-guest-additions.sh
 
 ### get-vagrant-ports.sh
 
-**Fonction :** Affiche les ports forwardés par Vagrant.
+**Purpose:** Displays the ports forwarded by Vagrant.
 
-**Usage :**
+**Usage:**
 
 ```bash
 ./scripts/get-vagrant-ports.sh
@@ -174,9 +174,9 @@ sudo /vagrant/scripts/fix-guest-additions.sh
 
 ### init.ps1 / init.sh
 
-**Fonction :** Initialise l'environnement d'automatisation (vérifications, dépendances).
+**Purpose:** Initialises the automation environment (checks, dependencies).
 
-**Usage :**
+**Usage:**
 
 ```powershell
 # PowerShell
@@ -192,9 +192,9 @@ sudo /vagrant/scripts/fix-guest-additions.sh
 
 ### setup-ansible-windows.ps1
 
-**Fonction :** Configure Ansible sur Windows (via WSL).
+**Purpose:** Sets up Ansible on Windows (through WSL).
 
-**Usage :**
+**Usage:**
 
 ```powershell
 .\scripts\setup-ansible-windows.ps1
@@ -204,9 +204,9 @@ sudo /vagrant/scripts/fix-guest-additions.sh
 
 ### vagrant-helpers.ps1 / vagrant-helpers.sh
 
-**Fonction :** Fonctions helper pour Vagrant (sourcing).
+**Purpose:** Helper functions for Vagrant (to be sourced).
 
-**Usage :**
+**Usage:**
 
 ```powershell
 # PowerShell
@@ -224,32 +224,32 @@ vagrant_status
 
 ## 📝 Conventions
 
-### Nommage des scripts
+### Script naming
 
-- `.ps1` : Scripts PowerShell (Windows)
-- `.sh` : Scripts Bash (Linux/WSL)
+- `.ps1`: PowerShell scripts (Windows)
+- `.sh`: Bash scripts (Linux/WSL)
 
-### Styles de sortie
+### Output styles
 
-Les scripts utilisent des logs colorés :
+The scripts use coloured logs:
 
-- 🔵 **[INFO]** : Information
-- 🟢 **[✓]** : Succès
-- 🟡 **[!]** : Avertissement
-- 🔴 **[✗]** : Erreur
+- 🔵 **[INFO]**: Information
+- 🟢 **[✓]**: Success
+- 🟡 **[!]**: Warning
+- 🔴 **[✗]**: Error
 
-### Codes de sortie
+### Exit codes
 
-- `0` : Succès
-- `1-10` : Erreurs génériques
-- `11-20` : Erreurs de dépendances
-- `21-30` : Erreurs de configuration
+- `0`: Success
+- `1-10`: Generic errors
+- `11-20`: Dependency errors
+- `21-30`: Configuration errors
 
 ---
 
 ## 🧪 Tests
 
-Pour tester les scripts individuellement :
+To test the scripts one by one:
 
 ```bash
 # Test bootstrap-ansible
@@ -264,55 +264,55 @@ vagrant ssh dmz-web01-lin -c "sudo /vagrant/scripts/verify-provisioning.sh"
 
 ---
 
-## 🐛 Dépannage
+## 🐛 Troubleshooting
 
-### Script ne s'exécute pas
+### A script does not run
 
-**Vérifiez les permissions :**
+**Check the permissions:**
 
 ```bash
-# Depuis l'hôte Windows (Git Bash ou WSL)
+# From the Windows host (Git Bash or WSL)
 chmod +x scripts/*.sh
 
-# Depuis la VM
+# From the VM
 sudo chmod +x /vagrant/scripts/*.sh
 ```
 
-### Erreur "line endings"
+### "Line endings" error
 
-Si vous voyez des erreurs `^M` ou `\r\n` :
+If you see `^M` or `\r\n` errors:
 
 ```bash
-# Convertir les fins de ligne (DOS → Unix)
+# Convert line endings (DOS → Unix)
 dos2unix scripts/*.sh
 
-# Ou manuellement
+# Or manually
 sed -i 's/\r$//' scripts/*.sh
 ```
 
-### Logs détaillés
+### Verbose logs
 
-Pour activer les logs détaillés, ajoutez en début de script :
+To enable verbose logs, add at the start of the script:
 
 ```bash
 # Debug mode
 set -x
 
-# Ou
+# Or
 bash -x /vagrant/scripts/script.sh
 ```
 
 ---
 
-## 📚 Ressources
+## 📚 Resources
 
-- **automation/README.md** - Documentation de l'automatisation
-- **automation/ansible/README.md** - Documentation Ansible
-- **../docs/SETUP/** - Guides d'installation manuelle
+- **automation/README.md** - Automation documentation
+- **automation/ansible/README.md** - Ansible documentation
+- **../docs/SETUP/** - Manual installation guides
 
 ---
 
-## 🔗 Liens utiles
+## 🔗 Useful links
 
 - [Vagrant Documentation](https://www.vagrantup.com/docs)
 - [Ansible Documentation](https://docs.ansible.com/)
@@ -321,4 +321,4 @@ bash -x /vagrant/scripts/script.sh
 
 ---
 
-**Dernière mise à jour :** 2024-11-20
+**Last updated:** 2024-11-20

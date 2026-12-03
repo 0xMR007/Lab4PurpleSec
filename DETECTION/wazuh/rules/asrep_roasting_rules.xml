@@ -1,6 +1,6 @@
 <group name="windows,kerberos,attack,">
 
-  <!-- Détection AS-REP Roasting (T1558.004) -->
+  <!-- AS-REP Roasting detection (T1558.004) -->
   <rule id="100102" level="12">
     <if_sid>60103</if_sid>
     <field name="win.system.eventID">^4768$</field>
@@ -11,7 +11,7 @@
     </mitre>
   </rule>
 
-  <!-- Corrélation : plusieurs comptes no-preauth interrogés par une même IP dans une même fenêtre -->
+  <!-- Correlation: several no-preauth accounts queried by the same IP within the same window -->
   <rule id="100103" level="12" frequency="3" timeframe="120">
     <if_matched_sid>100102</if_matched_sid>
     <same_field>win.eventdata.ipAddress</same_field>
